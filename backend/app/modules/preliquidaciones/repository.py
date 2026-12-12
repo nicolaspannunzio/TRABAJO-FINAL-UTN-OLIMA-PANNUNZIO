@@ -16,7 +16,7 @@ from sqlmodel import Session
 from app.modules.preliquidaciones.models import (Preliquidacion, PreliquidacionAdvertencia,
                                                  PreliquidacionDetalle, Reparto)
 
-_propiedad = table("propiedad", column("id"))
+_propiedad = table("propiedad", column("id"), column("estado"))
 _propietario = table("propietario", column("id"), column("nombre"))
 _propiedad_propietario = table("propiedad_propietario", column("propiedad_id"),
                                column("propietario_id"), column("porcentaje"))
@@ -47,6 +47,12 @@ class VersionEnConflicto(Exception):
 def propiedad_existe(session: Session, propiedad_id: UUID) -> bool:
     stmt = select(exists().where(_propiedad.c.id == propiedad_id))
     return bool(session.connection().execute(stmt).scalar())
+
+
+def estado_propiedad(session: Session, propiedad_id: UUID) -> str | None:
+    """'activa' o 'inactiva'; None si la propiedad no existe."""
+    stmt = select(_propiedad.c.estado).where(_propiedad.c.id == propiedad_id)
+    return session.connection().execute(stmt).scalar()
 
 
 def filas_checklist(session: Session, propiedad_id: UUID, periodo: date):

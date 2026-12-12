@@ -24,15 +24,28 @@ def _armar(session: Session, propiedad_id: UUID, periodo: date) -> ChecklistOut:
 
 def abrir_periodo(session: Session, propiedad_id: UUID, periodo: date) -> tuple[ChecklistOut, bool]:
     """Devuelve (checklist, creado). Idempotente: si el período ya está abierto
-    devuelve el existente sin agregar filas (creado=False)."""
-    if not repository.propiedad_existe(session, propiedad_id):
+    devuelve el existente sin agregar filas (creado=False).
+
+    No se abre un período nuevo si la propiedad está inactiva o si su plantilla no tiene
+    conceptos activos (409): sin filas no habría checklist, y la pantalla avisaría
+    "período abierto" sin que se guarde nada."""
+    estado = repository.estado_propiedad(session, propiedad_id)
+    if estado is None:
         raise AppError(404, "propiedad_no_encontrada", "La propiedad no existe",
                        {"propiedad_id": str(propiedad_id)})
 
     if repository.checklist_existe(session, propiedad_id, periodo):
         return _armar(session, propiedad_id, periodo), False
 
+    detalle = {"propiedad_id": str(propiedad_id), "periodo": periodo.isoformat()}
+    if estado != "activa":
+        raise AppError(409, "propiedad_inactiva",
+                       "La propiedad está inactiva: no se puede abrir un período", detalle)
+
     activos = repository.conceptos_activos(session, propiedad_id)
+    if not activos:
+        raise AppError(409, "plantilla_sin_conceptos_activos",
+                       "La plantilla de la propiedad no tiene conceptos activos", detalle)
     repository.insertar_filas(session, propiedad_id, periodo, activos)
     session.commit()
     return _armar(session, propiedad_id, periodo), True

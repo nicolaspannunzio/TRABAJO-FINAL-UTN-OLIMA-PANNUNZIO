@@ -3,8 +3,8 @@
 HU-12: consultar versiones, la vigente y el detalle de cada una (RN-21, RN-22).
 
 Pasos, en una sola transacción:
- 1. Validaciones que no escriben nada: propiedad (404), checklist (409), pendientes sin
-    confirmar (409), reparto (409).
+ 1. Validaciones que no escriben nada: propiedad (404), propiedad inactiva (409),
+    checklist (409), pendientes sin confirmar (409), reparto (409).
  2. Detalle: solo los conceptos `cargado` (incluido $0). Total = suma del detalle (RN-19).
  3. Advertencias: las de variación (las mismas de la vista previa, HU-10), una
     `pendiente_confirmado` por pendiente (RN-18) y `total_negativo` si corresponde (RN-20).
@@ -42,9 +42,14 @@ def generar(session: Session, usuario_id: UUID, datos: PreliquidacionCrear) -> P
     propiedad_id, periodo = datos.propiedad_id, datos.periodo
 
     # 1. Validaciones (no escriben nada) ----------------------------------------
-    if not repository.propiedad_existe(session, propiedad_id):
+    estado = repository.estado_propiedad(session, propiedad_id)
+    if estado is None:
         raise AppError(404, "propiedad_no_encontrada", "La propiedad no existe",
                        {"propiedad_id": str(propiedad_id)})
+    if estado != "activa":
+        raise AppError(409, "propiedad_inactiva",
+                       "La propiedad está inactiva: no se puede generar la preliquidación",
+                       _detalle_error(propiedad_id, periodo))
 
     filas = repository.filas_checklist(session, propiedad_id, periodo)
     if not filas:

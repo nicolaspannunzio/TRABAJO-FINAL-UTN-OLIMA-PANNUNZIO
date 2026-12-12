@@ -313,3 +313,16 @@ def test_no_corresponde_despues_de_v1_no_cambia_v1_y_v2_no_lo_incluye(client, ar
     with Session(get_engine()) as sesion:
         v1_despues = obtener(sesion, uuid.UUID(v1["id"])).model_dump(mode="json")
     assert v1_despues == v1
+
+
+def test_propiedad_inactiva_responde_409_sin_generar(client, armar):
+    esc = armar([("cargado", "1000.00", None)])
+    with get_engine().begin() as conn:
+        conn.execute(text("UPDATE propiedad SET estado = 'inactiva' WHERE id = :p"),
+                     {"p": esc["propiedad_id"]})
+
+    r = _generar(client, esc)
+
+    assert r.status_code == 409, r.text
+    assert r.json()["codigo"] == "propiedad_inactiva"
+    assert _cantidad_preliquidaciones(esc["propiedad_id"]) == 0

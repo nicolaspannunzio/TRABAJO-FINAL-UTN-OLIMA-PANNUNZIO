@@ -16,7 +16,7 @@ from sqlmodel import Session
 
 from app.modules.checklist.models import ChecklistPeriodo
 
-_propiedad = table("propiedad", column("id"))
+_propiedad = table("propiedad", column("id"), column("estado"))
 _concepto = table("concepto", column("id"), column("nombre"))
 _concepto_propiedad = table("concepto_propiedad", column("id"), column("propiedad_id"),
                             column("concepto_id"), column("activo"))
@@ -29,6 +29,12 @@ _checklist = ChecklistPeriodo.__table__
 def propiedad_existe(session: Session, propiedad_id: UUID) -> bool:
     stmt = select(exists().where(_propiedad.c.id == propiedad_id))
     return bool(session.connection().execute(stmt).scalar())
+
+
+def estado_propiedad(session: Session, propiedad_id: UUID) -> str | None:
+    """'activa' o 'inactiva'; None si la propiedad no existe."""
+    stmt = select(_propiedad.c.estado).where(_propiedad.c.id == propiedad_id)
+    return session.connection().execute(stmt).scalar()
 
 
 def checklist_existe(session: Session, propiedad_id: UUID, periodo: date) -> bool:

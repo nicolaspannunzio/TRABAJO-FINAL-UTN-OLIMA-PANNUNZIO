@@ -47,6 +47,10 @@ function textoError(error: unknown): string {
     switch (error.codigo) {
       case 'propiedad_no_encontrada':
         return 'La propiedad seleccionada ya no existe.'
+      case 'propiedad_inactiva':
+        return 'La propiedad está inactiva: no se puede abrir un período nuevo.'
+      case 'plantilla_sin_conceptos_activos':
+        return 'La plantilla de esta propiedad no tiene conceptos activos. Activá al menos uno en Plantilla antes de abrir el período.'
       case 'validacion':
         return 'El período debe ser un mes válido.'
       case 'sin_conexion':
@@ -120,6 +124,7 @@ export function ChecklistPantalla() {
                   <option key={p.id} value={p.id}>
                     {p.direccion}
                     {p.localidad ? ` (${p.localidad})` : ''}
+                    {p.estado === 'inactiva' ? ' · inactiva' : ''}
                   </option>
                 ))}
               </select>
@@ -206,6 +211,12 @@ function ChecklistDelPeriodo({ propiedadId, periodo }: Seleccion) {
         >
           {abrir.isPending ? 'Abriendo…' : 'Abrir período'}
         </button>
+        {/* El motivo queda a la vista además del toast (propiedad inactiva, plantilla sin conceptos activos). */}
+        {abrir.isError && (
+          <div style={{ marginTop: '0.75rem' }}>
+            <Aviso tipo="error">{textoError(abrir.error)}</Aviso>
+          </div>
+        )}
       </div>
     )
   }

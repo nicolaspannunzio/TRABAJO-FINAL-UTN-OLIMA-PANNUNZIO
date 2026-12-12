@@ -161,3 +161,44 @@ def test_get_de_periodo_no_abierto_devuelve_404(client, operador, propiedad_con_
                    headers=operador)
 
     assert r.status_code == 404, r.text
+
+
+# --- Propiedad inactiva y plantilla sin conceptos activos --------------------
+
+def _cambiar(sql: str, propiedad_id: str) -> None:
+    with get_engine().begin() as conn:
+        conn.execute(text(sql), {"p": propiedad_id})
+
+
+def test_abrir_propiedad_inactiva_devuelve_409_sin_crear_filas(client, operador,
+                                                               propiedad_con_plantilla):
+    _cambiar("UPDATE propiedad SET estado = 'inactiva' WHERE id = :p", propiedad_con_plantilla["id"])
+
+    r = _abrir(client, operador, propiedad_con_plantilla["id"])
+
+    assert r.status_code == 409, r.text
+    assert r.json()["codigo"] == "propiedad_inactiva"
+    assert _filas_en_base(propiedad_con_plantilla["id"]) == []
+
+
+def test_periodo_ya_abierto_de_una_propiedad_que_despues_se_inactiva_se_sigue_viendo(
+        client, operador, propiedad_con_plantilla):
+    assert _abrir(client, operador, propiedad_con_plantilla["id"]).status_code == 201
+    _cambiar("UPDATE propiedad SET estado = 'inactiva' WHERE id = :p", propiedad_con_plantilla["id"])
+
+    r = _abrir(client, operador, propiedad_con_plantilla["id"])
+
+    assert r.status_code == 200, r.text  # devuelve el existente, no abre nada nuevo
+    assert len(r.json()["filas"]) == 4
+
+
+def test_abrir_sin_conceptos_activos_devuelve_409_sin_crear_filas(client, operador,
+                                                                  propiedad_con_plantilla):
+    _cambiar("UPDATE concepto_propiedad SET activo = false WHERE propiedad_id = :p",
+             propiedad_con_plantilla["id"])
+
+    r = _abrir(client, operador, propiedad_con_plantilla["id"])
+
+    assert r.status_code == 409, r.text
+    assert r.json()["codigo"] == "plantilla_sin_conceptos_activos"
+    assert _filas_en_base(propiedad_con_plantilla["id"]) == []

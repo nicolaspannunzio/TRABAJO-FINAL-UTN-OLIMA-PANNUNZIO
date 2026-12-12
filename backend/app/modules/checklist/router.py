@@ -15,10 +15,11 @@ router = APIRouter(prefix="/checklist", tags=["checklist"])
 
 @router.post("", response_model=ChecklistOut, status_code=status.HTTP_201_CREATED,
              responses={200: {"model": ChecklistOut, "description": "El checklist ya existía"},
-                        **errores(404)})
+                        **errores(404, 409)})
 def abrir_periodo(datos: ChecklistAbrir, response: Response,
                   session: Session = Depends(get_session)):
     # HU-07: idempotente. 201 si se crea, 200 con el existente. Una fila por concepto activo.
+    # 409 si la propiedad está inactiva o su plantilla no tiene conceptos activos.
     checklist, creado = service.abrir_periodo(session, datos.propiedad_id, datos.periodo)
     if not creado:
         response.status_code = status.HTTP_200_OK

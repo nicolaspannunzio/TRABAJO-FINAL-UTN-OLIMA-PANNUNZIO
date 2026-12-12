@@ -10,6 +10,8 @@ import type { ConceptoPendiente, PreliquidacionOut } from './tipos'
 function textoError(error: unknown): string {
   if (error instanceof ApiError) {
     switch (error.codigo) {
+      case 'propiedad_inactiva':
+        return 'La propiedad está inactiva: no se puede generar la preliquidación.'
       case 'periodo_sin_checklist':
         return 'El período no está abierto.'
       case 'propiedad_sin_reparto':
