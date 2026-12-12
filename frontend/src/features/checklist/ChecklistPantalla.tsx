@@ -96,7 +96,7 @@ export function ChecklistPantalla() {
 
   return (
     <section>
-      <h1>Checklist del período</h1>
+      <h1>Carga de importes (Checklist del período)</h1>
 
       <form
         onSubmit={(e) => {
